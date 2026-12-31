@@ -1,0 +1,13 @@
+// Service worker da Central. Casca e aplicativo ficam em caixas separadas; a versão da casca muda sozinha na montagem.
+const CASCA = "central-casca-7afd3c399f2e", APP = "central-app", FONTES = "central-fontes", FIXOS = ["./index.html", "./casca-c75ce85bc901.js", "./manifest.webmanifest", "./icones/icone-192.png", "./icones/apple-touch-icon.png"];
+self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open(CASCA).then((c) => c.addAll(FIXOS.map((u) => new Request(u, { cache: "reload" }))))); });
+self.addEventListener("activate", (e) => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith("central-casca-") && k !== CASCA) await caches.delete(k); await self.clients.claim(); })()));
+self.addEventListener("fetch", (e) => {
+  const q = e.request, u = new URL(q.url); if (q.method !== "GET") return; const base = new URL("./", self.location).pathname;
+  if (q.mode === "navigate" && (u.pathname === base || u.pathname === base + "index.html")) { e.respondWith((async () => { const a = await (await caches.open(APP)).match("./__app"); if (a) return a; try { const r = await fetch(q.url, { cache: "no-store" }); if (r.ok) return r; } catch (x) {} return (await (await caches.open(CASCA)).match("./index.html")) || Response.error(); })()); return; }
+  if (/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) { e.respondWith((async () => { const c = await caches.open(FONTES), g = await c.match(q); if (g) return g; const r = await fetch(q); if (r.ok || r.type === "opaque") c.put(q, r.clone()); return r; })()); return; }
+  if (u.origin === self.location.origin && (u.pathname.startsWith(base + "icones/") || u.pathname.startsWith(base + "casca-") || u.pathname === base + "manifest.webmanifest")) e.respondWith((async () => { const g = await (await caches.open(CASCA)).match(q); return g || fetch(q); })());
+});
+self.addEventListener("push", (e) => e.waitUntil((async () => { let n = {}; try { n = e.data.json().notification || {}; } catch (x) {} await self.registration.showNotification(n.title || "Central", { body: n.body || "", lang: "pt-BR", icon: "./icones/icone-192.png", tag: n.tag, data: { url: n.navigate } }); })()));
+self.addEventListener("notificationclick", (e) => { e.notification.close(); const b = self.registration.scope, u = String(e.notification.data?.url || b), url = u.startsWith(b) ? u : b;
+  e.waitUntil((async () => { const l = await self.clients.matchAll({ type: "window", includeUncontrolled: true }), c = l.find((x) => x.url.startsWith(b)); if (c) { c.postMessage({ ir: new URL(url).hash.slice(1) }); return c.focus(); } return self.clients.openWindow(url); })()); });
