@@ -1,5 +1,5 @@
 // Service worker da Central. Casca e aplicativo ficam em caixas separadas; a versão da casca muda sozinha na montagem.
-const CASCA = "central-casca-7afd3c399f2e", APP = "central-app", FONTES = "central-fontes", FIXOS = ["./index.html", "./casca-c75ce85bc901.js", "./manifest.webmanifest", "./icones/icone-192.png", "./icones/apple-touch-icon.png"];
+const CASCA = "central-casca-eafaa79c71a0", APP = "central-app", FONTES = "central-fontes", FIXOS = ["./index.html", "./casca-a714a58f6a95.js", "./manifest.webmanifest", "./icones/icone-192.png", "./icones/apple-touch-icon.png"];
 self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open(CASCA).then((c) => c.addAll(FIXOS.map((u) => new Request(u, { cache: "reload" }))))); });
 self.addEventListener("activate", (e) => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith("central-casca-") && k !== CASCA) await caches.delete(k); await self.clients.claim(); })()));
 self.addEventListener("fetch", (e) => {
